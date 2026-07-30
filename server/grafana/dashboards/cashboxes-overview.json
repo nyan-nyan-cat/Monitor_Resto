@@ -1,0 +1,122 @@
+{
+  "title": "Кассы: железо и ошибки маркировки (ЧЗ)",
+  "uid": "cashboxes-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "30s",
+  "tags": ["resto", "cashboxes", "chestny-znak"],
+  "templating": {
+    "list": [
+      {
+        "name": "cashbox",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(up, cashbox)",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    { "type": "row", "title": "Оборудование", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "id": 100, "collapsed": false, "panels": [] },
+
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Касс онлайн",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "count(up{cashbox=~\"$cashbox\"} == 1)", "legendFormat": "online" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Загрузка CPU по кассам, %",
+      "gridPos": { "h": 8, "w": 10, "x": 4, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "100 - (avg by (cashbox) (rate(windows_cpu_time_total{cashbox=~\"$cashbox\", mode=\"idle\"}[5m])) * 100)", "legendFormat": "{{cashbox}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Использование RAM по кассам, %",
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "100 * (1 - (windows_os_physical_memory_free_bytes{cashbox=~\"$cashbox\"} / on(cashbox) windows_cs_physical_memory_bytes{cashbox=~\"$cashbox\"}))", "legendFormat": "{{cashbox}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Свободное место на диске C:, %",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "100 * windows_logical_disk_free_bytes{cashbox=~\"$cashbox\", volume=\"C:\"} / windows_logical_disk_size_bytes{cashbox=~\"$cashbox\", volume=\"C:\"}", "legendFormat": "{{cashbox}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100, "min": 0 }, "overrides": [] }
+    },
+
+    { "type": "row", "title": "Ошибки интеграции ТС ПИОТ / Честный знак", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 }, "id": 200, "collapsed": false, "panels": [] },
+
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Ошибка 1: \"Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ\" (за 1ч)",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 18 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum(count_over_time({job=\"onlinemarking\", cashbox=~\"$cashbox\"} |= \"Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ\" [1h]))" }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Ошибка 2: \"Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ\" (за 1ч)",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 18 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum(count_over_time({job=\"messages\", cashbox=~\"$cashbox\"} |= \"Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ\" [1h]))" }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Динамика ошибок маркировки по кассам (за 5 мин)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 23 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum by (cashbox) (count_over_time({job=\"onlinemarking\", cashbox=~\"$cashbox\"} |= \"Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ\" [5m]))", "legendFormat": "{{cashbox}} - ошибка ГИС МТ/ЛМ ЧЗ" },
+        { "expr": "sum by (cashbox) (count_over_time({job=\"messages\", cashbox=~\"$cashbox\"} |= \"Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ\" [5m]))", "legendFormat": "{{cashbox}} - таймаут проверки кода" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+    },
+    {
+      "id": 13,
+      "type": "logs",
+      "title": "Живой поток совпадений (обе ошибки)",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 31 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "{job=\"onlinemarking\", cashbox=~\"$cashbox\"} |= \"Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ\"", "refId": "A" },
+        { "expr": "{job=\"messages\", cashbox=~\"$cashbox\"} |= \"Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ\"", "refId": "B" }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
+    }
+  ]
+}

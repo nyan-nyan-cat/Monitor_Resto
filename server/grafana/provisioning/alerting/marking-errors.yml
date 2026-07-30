@@ -1,0 +1,69 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: "marking-errors"
+    folder: "Кассы"
+    interval: 1m
+    rules:
+      - uid: marking-error-gismt
+        title: "ЧЗ: нет ответа от ГИС МТ/ЛМ"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Обнаружены ошибки "Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ" за последние 5 минут'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              expr: 'sum by (cashbox) (count_over_time({job="onlinemarking"} |= "Не удалось получить ответ от ГИС МТ или ЛМ ЧЗ" [5m]))'
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+
+      - uid: marking-error-timeout
+        title: "ЧЗ: таймаут проверки кода маркировки"
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Обнаружены ошибки "Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ" за последние 5 минут'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: range
+              expr: 'sum by (cashbox) (count_over_time({job="messages"} |= "Превышен таймаут проверки кода маркировки в ГИС МТ и ЛМ ЧЗ" [5m]))'
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]

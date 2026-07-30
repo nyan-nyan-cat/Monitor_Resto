@@ -1,0 +1,87 @@
+// =========================================================================
+//  Grafana Alloy - конфигурация для кассового моноблока (Windows)
+//  Генерируется автоматически из config.alloy.template скриптом
+//  Install-Monitoring.ps1. Placeholders вида __XXX__ заменяются установщиком.
+// =========================================================================
+
+// -------------------------------------------------------------------------
+// МЕТРИКИ ЖЕЛЕЗА: windows_exporter, встроенный прямо в Alloy
+// -------------------------------------------------------------------------
+prometheus.exporter.windows "cashbox" {
+  enabled_collectors = ["cpu", "cs", "logical_disk", "memory", "net", "os", "service", "system", "tcp"]
+}
+
+prometheus.scrape "cashbox_metrics" {
+  targets         = prometheus.exporter.windows.cashbox.targets
+  forward_to      = [prometheus.remote_write.central.receiver]
+  scrape_interval = "30s"
+}
+
+prometheus.remote_write "central" {
+  endpoint {
+    url = "__PROMETHEUS_WRITE_URL__"
+
+    basic_auth {
+      username = "__PUSH_USERNAME__"
+      password = "__PUSH_PASSWORD__"
+    }
+
+    tls_config {
+      insecure_skip_verify = __TLS_SKIP_VERIFY__
+    }
+  }
+
+  // Эта метка добавляется ко ВСЕМ метрикам с этой кассы -
+  // по ней фильтруются панели и алерты в Grafana.
+  external_labels = {
+    cashbox = "__CASHBOX_NAME__",
+  }
+}
+
+// -------------------------------------------------------------------------
+// ЛОГИ: два файла с ошибками интеграции "ТС ПИОТ" / Честный знак
+// -------------------------------------------------------------------------
+
+// Лог 1: plugin-Resto.Front.Api.OnlineMarkingVerificationPlugin*.log
+// (звёздочка покрывает разные версии плагина, например .V9Preview6.1.0.281)
+local.file_match "onlinemarking_log" {
+  path_targets = [{
+    "__path__" = "__CASH_USER_PROFILE__/AppData/Roaming/CashServer/Logs/plugin-Resto.Front.Api.OnlineMarkingVerificationPlugin*.log",
+    "job"      = "onlinemarking",
+    "cashbox"  = "__CASHBOX_NAME__",
+  }]
+}
+
+loki.source.file "onlinemarking" {
+  targets    = local.file_match.onlinemarking_log.targets
+  forward_to = [loki.write.central.receiver]
+}
+
+// Лог 2: Messages.log
+local.file_match "messages_log" {
+  path_targets = [{
+    "__path__" = "__CASH_USER_PROFILE__/AppData/Roaming/CashServer/Logs/Messages.log",
+    "job"      = "messages",
+    "cashbox"  = "__CASHBOX_NAME__",
+  }]
+}
+
+loki.source.file "messages" {
+  targets    = local.file_match.messages_log.targets
+  forward_to = [loki.write.central.receiver]
+}
+
+loki.write "central" {
+  endpoint {
+    url = "__LOKI_PUSH_URL__"
+
+    basic_auth {
+      username = "__PUSH_USERNAME__"
+      password = "__PUSH_PASSWORD__"
+    }
+
+    tls_config {
+      insecure_skip_verify = __TLS_SKIP_VERIFY__
+    }
+  }
+}
