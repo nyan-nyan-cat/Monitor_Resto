@@ -1,6 +1,11 @@
 # Resto Marking Monitor
 
-Лёгковесный мониторинг парка кассовых моноблоков (Windows) за NAT:
+![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=Prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/grafana-%23F46800.svg?style=for-the-badge&logo=grafana&logoColor=white)
+![PowerShell](https://img.shields.io/badge/PowerShell-%235391FE.svg?style=for-the-badge&logo=powershell&logoColor=white)
+
+Лёгковесный мониторинг кассовых моноблоков (Windows) за NAT:
 метрики железа + отслеживание ошибок интеграции **«ТС ПИОТ»** с ГИС МТ / Честным
 знаком, из-за которых владельцы получают штрафы от ФНС и ЧЗ.
 
@@ -137,6 +142,7 @@ docker compose up -d
       `--storage.tsdb.retention.time` в Prometheus (`.env`) под свои задачи по
       месту на диске.
 
-## Лицензия
-
-MIT — используйте и модифицируйте свободно.
+---
+## 💬 Обратная связь
+Если возникли вопросы по настройке или есть идеи по улучшению и исправлению — пишите в Telegram:  
+[![Telegram](https://img.shields.io/badge/Telegram-Contact-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/ruslannefedov)
